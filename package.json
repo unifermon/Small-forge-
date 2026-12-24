@@ -1,0 +1,49 @@
+{
+ "name": "small-forge-build",
+ "private": true,
+ "version": "1.1.0",
+ "scripts": {
+  "release": "node tools/release.mjs",
+  "exe": "node tools/exe.mjs"
+ },
+ "devDependencies": {
+  "electron-builder": "26.18.0"
+ },
+ "build": {
+  "appId": "game.smallforge",
+  "productName": "Small Forge",
+  "electronVersion": "45.8.2",
+  "directories": {
+   "app": "app",
+   "output": "dist",
+   "buildResources": "app"
+  },
+  "files": [
+   "main.js",
+   "loading.html",
+   "icon.png",
+   "package.json",
+   "game/**/*",
+   "!node_modules/**/*"
+  ],
+  "electronLanguages": [
+   "en-US"
+  ],
+  "compression": "maximum",
+  "win": {
+   "target": [
+    {
+     "target": "portable",
+     "arch": [
+      "x64"
+     ]
+    }
+   ],
+   "icon": "app/icon.ico"
+  },
+  "portable": {
+   "artifactName": "Small Forge.exe"
+  },
+  "publish": null
+ }
+}

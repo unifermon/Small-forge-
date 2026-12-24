@@ -1,0 +1,8 @@
+{
+ "name": "small-forge",
+ "productName": "Small Forge",
+ "version": "1.1.0",
+ "description": "A cozy fantasy blacksmith game",
+ "author": "Small Forge",
+ "main": "main.js"
+}
