@@ -6978,7 +6978,7 @@ function blaze(id,x,y,w,h,p,wide=3){
   const [[I1,f1],[I2,f2]]=F.cx,{side:SD,top:TP,mid:MD,iw:IW,e:EE}=F;
   for(let j=0;j<H;j++){const v=1-(j+.5)/H,cap=1-ramp(.74,.93,v),row=j*W*4;if(cap<.01){for(let i=0;i<W;i++)d[row+i*4+3]=0;continue}
    const sw=(fuzz(.37+F.s,v*ay*1.500-t*.4)-.5)*.12*v;let m=0;
-   for(const o of T){const e=v/o.h;if(e>1.250)continue;const top=1-e;TP[m]=top>0?Math.pow(top,.8)*(1+.42*Math.sin(Math.min(1,e*1.250)*3.1416)):top*.6;MD[m]=o.x+o.b*v+sw;IW[m]=1/o.w;EE[m]=e;m++}
+   for(const o of T){const e=v/o.h;if(e>1.250)continue;const top=1-e;TP[m]=top>0?Math.pow(top,.8)*(1+.42*Math.sin(Math.min(1,e*1.250)*3.1416)):top*.6-2.400*ramp(1,1.250,e);MD[m]=o.x+o.b*v+sw;IW[m]=1/o.w;EE[m]=e;m++}
    if(!m){for(let i=0;i<W;i++)d[row+i*4+3]=0;continue}
    let y=v*ay*.72-t*.36;y=(((y%1)+1)%1)*128;const a0=y|0,ah=y-a0,A=a0*128,A2=((a0+1)&127)*128;y=v*ay*1.700-t*.74+F.s;y=(((y%1)+1)%1)*128;const b0=y|0,bh=y-b0,B=b0*128,B2=((b0+1)&127)*128;
    for(let i=0;i<W;i++){const k4=row+i*4,side=SD[i];if(cap*side<.01){d[k4+3]=0;continue}
@@ -7475,13 +7475,14 @@ function outdoors(){const P=pic3('land',Math.floor(S.clock/12)+'|'+Math.floor(ti
   for(const [x,y,k] of[[420,150,1.5],[180,154,1.200]]){quad(L('#b08a68','#2a2a4a'),x-14*k,y,x+14*k,y,x+14*k,y+20*k,x-14*k,y+20*k);quad(L('#a8483a','#3a2440'),x-19*k,y+1,x,y-16*k,x+19*k,y+1);box(x-4*k,y+7*k,7*k,7*k,n>.3?'#ffd77a':'#5a3a2a')}
   for(let i=0;i<13;i++){const x=20+i*48+Math.sin(i*7)*16,y=152+Math.sin(i*3)*6;if(Math.abs(x-335)<40)continue;oval(x,y-6,6,8,L('#4f8f5a','#16264a'));box(x-1,y,2,5,L('#6a4a34','#141a34'))}},{solid:1,lit:1});return P}
 function fireplace(G){
- const s=S.up.shop,c=s>1?'#74857f':'#8c5c46',st=bumpy('hearth'+c,masonry(c,3,6,.8),2.500),dk=tx('soot',()=>new T3.MeshLambertMaterial({map:masonry('#5a3024',4,8,.5)})),X=-1.220,D=.72,w=1.580,o=1.080;
+ const s=S.up.shop,c=s>1?'#74857f':'#8c5c46',st=bumpy('hearth'+c,masonry(c,3,6,.8),2.500),dk=tx('soot',()=>new T3.MeshLambertMaterial({color:'#a48a84',map:masonry('#5a3024',4,8,.5)})),X=-1.220,D=.72,w=1.580,o=1.080;
  blob(G,X,.75,2.300,1.400,.75);
- bx(G,w,.46,D,st,X,0,D/2,{s:.9});for(const q of[-1,1])bx(G,(w-o)/2,1.150,D,st,X+q*(o/2+(w-o)/4),.46,D/2,{s:.9});
- // the arch
- {const sh=new T3.Shape();sh.moveTo(-w/2,0);sh.lineTo(w/2,0);sh.lineTo(w/2,.62);sh.lineTo(-w/2,.62);sh.closePath();const h=new T3.Shape();h.moveTo(-o/2,-.01);h.quadraticCurveTo(-o/2,.40,0,.42);h.quadraticCurveTo(o/2,.40,o/2,-.01);h.closePath();sh.holes.push(h);const e=new T3.ExtrudeGeometry(sh,{depth:D,bevelEnabled:false,curveSegments:16});const u=e.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/.9+.5,u.getY(i)/.9);add(G,e,st,X,1.180,0)}
- // firebox
- bx(G,o,.04,D-.04,dk,X,.46,D/2-.02,{s:.8});bx(G,o,1.200,.03,dk,X,.46,.03,{s:.8});for(const q of[-1,1])bx(G,.02,1.150,D,dk,X+q*o/2,.46,D/2,{s:.8});bx(G,o,.02,D,dk,X,1.590,D/2,{s:.8});
+ bx(G,w,.46,D,st,X,0,D/2,{s:.9});
+ // the front is one piece of masonry with the opening cut out of it, lined with soot a little way in: no two faces share a plane
+ const mouth=(S0,a,k)=>{S0.lineTo(-a,1.180);S0.quadraticCurveTo(-a,k-.02,0,k);S0.quadraticCurveTo(a,k-.02,a,1.180);S0.lineTo(a,.46)},solid3=(sh,d,m,z,k)=>{const e=new T3.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false,curveSegments:18}),u=e.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/k+.5,u.getY(i)/k);return add(G,e,m,X,0,z)};
+ {const sh=new T3.Shape();sh.moveTo(-w/2,.46);sh.lineTo(-w/2,1.800);sh.lineTo(w/2,1.800);sh.lineTo(w/2,.46);sh.lineTo(o/2,.46);sh.lineTo(o/2,1.180);sh.quadraticCurveTo(o/2,1.580,0,1.600);sh.quadraticCurveTo(-o/2,1.580,-o/2,1.180);sh.lineTo(-o/2,.46);sh.closePath();solid3(sh,D,st,0,.9);
+  const a=o/2+.03,b=o/2-.014,ln=new T3.Shape();ln.moveTo(-a,.46);mouth(ln,a,1.630);ln.lineTo(b,.46);ln.lineTo(b,1.180);ln.quadraticCurveTo(b,1.566,0,1.586);ln.quadraticCurveTo(-b,1.566,-b,1.180);ln.lineTo(-b,.46);ln.closePath();solid3(ln,D-.10,dk,.02,.8)}
+ bx(G,o+.02,1.160,.03,dk,X,.46,.045,{s:.8});
  // sill, mantel and chimney
  bx(G,w+.10,.07,D+.10,tx('sill'+c,()=>new T3.MeshLambertMaterial({map:masonry(shade(c,.14),3,2,.8)})),X,.44,D/2+.03);bx(G,w+.26,.10,D+.14,s>1?bumpy('mant',masonry(shade(c,.2),4,2,.8)):wood('#8a5a38'),X,1.800,D/2+.03,{turn:1});
  {const a=w/2-.04,b=.42,y0=1.900,y1=HI,d0=D-.06,d1=.46,v=[[-a,y0,d0],[a,y0,d0],[b,y1,d1],[-b,y1,d1],[a,y0,0],[a,y0,d0],[b,y1,d1],[b,y1,0],[-a,y0,d0],[-a,y0,0],[-b,y1,0],[-b,y1,d1]],pos=[],uv=[],ix=[];v.forEach((p,i)=>{pos.push(...p);uv.push((i<4?p[0]:p[2])/.9,p[1]/.9)});for(let f=0;f<3;f++){const [p,q,r,t]=f===1?[1,0,3,2].map(k=>k+4):[0,1,2,3].map(k=>k+f*4);ix.push(p,q,r,p,r,t)}const e=new T3.BufferGeometry();e.setAttribute('position',new T3.Float32BufferAttribute(pos,3));e.setAttribute('uv',new T3.Float32BufferAttribute(uv,2));e.setIndex(ix);e.computeVertexNormals();add(G,e,tx('chim'+c,()=>{const m=st.clone();m.side=T3.DoubleSide;return m}),X,0,0)}
@@ -7491,14 +7492,16 @@ function fireplace(G){
 }
 /* ---------- fire ---------- */
 function fire3(G){
- const X=-1.220,geo=new T3.IcosahedronGeometry(.052,0),mat=new T3.MeshLambertMaterial({color:'#ffffff',emissive:'#ffffff',emissiveIntensity:0}),n=110,m=new T3.InstancedMesh(geo,new T3.MeshBasicMaterial({color:'#ffffff'}),n),M=new T3.Matrix4(),Q=new T3.Quaternion(),L=[];
- for(let i=0;i<n;i++){const a=(i*.618)%1,b=(i*.382+.17)%1,x=(a-.5)*.98,z=.10+b*.54,h=.03+.085*(1-4*(a-.5)*(a-.5))*(1-Math.abs(b-.5));Q.setFromEuler(new T3.Euler(i,i*2.1,i*.7));const s=.8+((i*.77)%1)*.7;M.compose(new T3.Vector3(X+x,.50+h*((i%3)/2+.3),z),Q,new T3.Vector3(s,s*.8,s));m.setMatrixAt(i,M);L.push(i);m.setColorAt(i,new T3.Color('#3a1a14'))}
+ const X=-1.220,geo=new T3.IcosahedronGeometry(.052,0),mat=new T3.MeshLambertMaterial({color:'#ffffff',emissive:'#ffffff',emissiveIntensity:0}),n=150,m=new T3.InstancedMesh(geo,new T3.MeshBasicMaterial({color:'#ffffff'}),n),M=new T3.Matrix4(),Q=new T3.Quaternion(),L=[];
+ for(let i=0;i<n;i++){const a=(i*.7549)%1,b=(i*.5698+.3)%1,x=(a-.5)*.92,z=.13+b*.47,h=.010+.105*(1-4*(a-.5)*(a-.5))*(1-3*(b-.5)*(b-.5));Q.setFromEuler(new T3.Euler(i,i*2.1,i*.7));const s=.8+((i*.77)%1)*.7;M.compose(new T3.Vector3(X+x,.520+h*((i%3)/2+.25),z),Q,new T3.Vector3(s,s*.8,s));m.setMatrixAt(i,M);L.push(i);m.setColorAt(i,new T3.Color('#3a1a14'))}
+ {const e=new T3.SphereGeometry(1,28,8,0,Math.PI*2,0,Math.PI/2),q=add(G,e,new T3.MeshLambertMaterial({color:'#2a1814'}),X,.505,.37);q.scale.set(.50,.055,.27)}
  m.geometry.keep=0;G.add(m);W3.coals=m;
- const fl=(z,w,h,y,o)=>{const c=add(G,new T3.PlaneGeometry(w,h),new T3.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:o,blending:T3.NormalBlending}),X,y+h/2,z);c.renderOrder=3;return c};W3.flames=[fl(.20,1.04,.86,.48,1),fl(.42,.98,.62,.49,.95)];
- const h=add(G,new T3.PlaneGeometry(2.600,2.200),new T3.MeshBasicMaterial({map:haloT(),transparent:true,depthWrite:false,blending:T3.AdditiveBlending,opacity:.35}),X,.95,.80);h.renderOrder=4;W3.halo=h}
+ const fl=(z,w,h,y,o)=>{const c=add(G,new T3.PlaneGeometry(w,h),new T3.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:o,side:T3.DoubleSide,blending:T3.NormalBlending}),X,y+h/2,z);c.renderOrder=3;return c};W3.flames=[fl(.25,1.0,1.02,.53,1),fl(.38,.94,.80,.52,.95),fl(.53,.84,.40,.50,.88)];W3.flames.forEach((c,i)=>c.renderOrder=3+i*.1);
+ const h=add(G,new T3.PlaneGeometry(2.600,2.200),new T3.MeshBasicMaterial({map:haloT(),transparent:true,depthWrite:false,blending:T3.AdditiveBlending,opacity:.35}),X,.95,.90);h.renderOrder=4;W3.halo=h}
 function fireStep(p){
  const F=(id,m,w,h,q)=>{const keep=g;g=W3.tiny;blaze(id,0,0,w,h,q,id==='fp1'?2.600:2.900);g=keep;const f=FIRES[id];if(!m.material.map){const t=new T3.CanvasTexture(f.c);t.colorSpace=T3.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=T3.LinearFilter;m.material.map=t;m.material.needsUpdate=true;f.up=-1}if(f.up!==f.t){f.up=f.t;m.material.map.needsUpdate=true}};
- F('fp1',W3.flames[0],290,220,cl(p,.4,1.15));F('fp2',W3.flames[1],270,170,cl(p*.8,.34,1));
+ F('fp1',W3.flames[0],290,250,cl(p*1.120,.62,1.200));F('fp2',W3.flames[1],270,190,cl(p,.52,1.100));
+ {const [a,b,c]=W3.flames;if(c.material.map!==b.material.map){c.material.map=b.material.map;c.material.needsUpdate=true}c.visible=FP.view!=='fire';const e=W3.cam.position,t=cl(Math.atan2(e.x-a.position.x,Math.max(.3,e.z-.4))*.5,-.30,.30);a.rotation.y=t*.7;b.rotation.y=t;c.rotation.y=t+Math.PI}
  if(time-(W3.ct||-9)>.12||time<W3.ct){W3.ct=time;const c=new T3.Color();for(let i=0;i<W3.coals.count;i++){const h=cl(.10+1.250*p*(fuzz(i*.137,time*.07+i*.31)-.30)),k=hot('#2a1614',.20+h*.62);c.set(k).multiplyScalar(.55+h*.75);W3.coals.setColorAt(i,c)}W3.coals.instanceColor.needsUpdate=true}
  const fk=.90+.10*Math.sin(time*11)+.06*Math.sin(time*23+1),n=dark();W3.fireL.intensity=(3.4+3.2*p)*fk*(1+.45*n);W3.halo.material.opacity=(.20+.22*p+.12*n)*fk}
 /* ---------- the stations ---------- */
