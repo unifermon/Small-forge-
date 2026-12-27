@@ -57,8 +57,12 @@ async function start(){
  win.on('page-title-updated',e=>e.preventDefault());
  win.webContents.on('before-input-event',(e,k)=>{if(k.type==='keyDown'&&(k.key==='F11'||k.key==='Enter'&&k.alt)){win.setFullScreen(!win.isFullScreen());e.preventDefault()}
   if(k.type==='keyDown'&&k.key==='F5'&&!k.isAutoRepeat&&playing){e.preventDefault();if(best().version>playing)play();else watch()}});
- win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
- win.webContents.on('will-navigate',e=>e.preventDefault());
+ // one more window may open: the empty one the game fills with its test menu (F8). Nothing else
+ win.webContents.setWindowOpenHandler(({url,frameName})=>url==='about:blank'&&frameName==='forge-test'?{action:'allow',overrideBrowserWindowOptions:{width:390,height:800,minWidth:340,minHeight:360,parent:undefined,autoHideMenuBar:true,backgroundColor:'#14181e',title:'Small Forge',icon:path.join(__dirname,'icon.png'),webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,spellcheck:false}}}:{action:'deny'});
+ let test=null;win.webContents.on('did-create-window',w=>{test=w;const [x,y]=win.getPosition(),[a]=win.getSize(),{screen}=require('electron'),d=screen.getDisplayMatching(win.getBounds()).workArea;w.setPosition(Math.max(d.x,Math.min(d.x+d.width-390,x+a+8)),Math.max(d.y,y));w.webContents.setWindowOpenHandler(()=>({action:'deny'}));w.webContents.on('will-navigate',e=>e.preventDefault())});
+ win.on('closed',()=>{if(test&&!test.isDestroyed())test.close()});
+ // the page may start itself again (another save, another language), but never go anywhere else
+ win.webContents.on('will-navigate',e=>{if(e.url!==win.webContents.getURL())e.preventDefault()});
  await win.loadFile(path.join(__dirname,'loading.html'));
  const say=t=>win.isDestroyed()||win.webContents.executeJavaScript(`document.getElementById('t').textContent=${JSON.stringify(t)}`).catch(()=>{});
  try{await update(best(),say)}catch(e){console.log('no update:',e.message)}
