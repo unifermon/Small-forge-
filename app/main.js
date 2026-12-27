@@ -1,10 +1,10 @@
-const {app,BrowserWindow,Menu,net,session}=require('electron');
+const {app,BrowserWindow,Menu,net,session,dialog}=require('electron');
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 // where new versions of the game are published
 const HOME='https://raw.githubusercontent.com/unifermon/Small-forge-/main/game/';
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 app.commandLine.appendSwitch('disable-component-update');
-let win;
+let win,playing=0,asked=0,timer;
 const store=()=>path.join(app.getPath('userData'),'game');
 const json=f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return null}};
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -30,13 +30,24 @@ async function update(now,say){
  for(const f of fs.readdirSync(store()))if(/^small-forge-\d+\.html$/.test(f)&&f!==n.file&&f!==now.file)fs.rmSync(path.join(store(),f),{force:true});
 }
 async function play(){
- const g=best();await win.loadFile(path.join(g.dir,g.file));win.setTitle(`Small Forge (version ${g.version})`);
+ const g=best();playing=g.version;await win.loadFile(path.join(g.dir,g.file));win.setTitle(`Small Forge (version ${g.version})`);
  // a downloaded version that does not start is put aside, and the last one that worked runs instead
  if(g.dir!==store())return;
  await new Promise(r=>setTimeout(r,2500));if(win.isDestroyed())return;
  const alive=await win.webContents.executeJavaScript("!!(document.getElementById('in')&&document.getElementById('in').children.length)").catch(()=>false);
  if(!alive){fs.writeFileSync(path.join(store(),'refused.json'),JSON.stringify([...refused(),g.version]));await play()}
 }
+// while the game is open: look for a newer version now and then, fetch it quietly, and ask before starting it
+async function watch(){
+ clearTimeout(timer);if(win.isDestroyed())return;
+ try{await update(best(),()=>{})}catch(e){console.log('no update:',e.message)}
+ if(win.isDestroyed())return;
+ const n=best();
+ if(n.version>playing&&n.version!==asked){
+  asked=n.version;const en=await win.webContents.executeJavaScript("document.documentElement.lang==='en'").catch(()=>true);if(win.isDestroyed())return;
+  const a=await dialog.showMessageBox(win,{type:'info',title:'Small Forge',noLink:true,defaultId:0,cancelId:1,message:en?'A new version of the game is ready.':'È pronta una nuova versione del gioco.',detail:en?'Your progress is saved. A job you are in the middle of starts again. You can also press F5 later.':'I progressi sono salvati. Un lavoro a metà ricomincia da capo. Puoi anche premere F5 più tardi.',buttons:en?['Play it now','Later']:['Gioca subito','Più tardi']});
+  if(a.response===0&&!win.isDestroyed())await play()}
+ timer=setTimeout(watch,60000)}
 async function start(){
  Menu.setApplicationMenu(null);
  session.defaultSession.setSpellCheckerEnabled(false);session.defaultSession.setSpellCheckerLanguages([]);
@@ -44,13 +55,15 @@ async function start(){
  session.defaultSession.webRequest.onBeforeRequest((d,ok)=>ok({cancel:d.webContentsId!==undefined&&!/^(file|data|blob|devtools):/.test(d.url)}));
  win=new BrowserWindow({width:1280,height:800,minWidth:400,minHeight:640,backgroundColor:'#2c1913',title:'Small Forge',icon:path.join(__dirname,'icon.png'),webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,spellcheck:false}});
  win.on('page-title-updated',e=>e.preventDefault());
- win.webContents.on('before-input-event',(e,k)=>{if(k.type==='keyDown'&&(k.key==='F11'||k.key==='Enter'&&k.alt)){win.setFullScreen(!win.isFullScreen());e.preventDefault()}});
+ win.webContents.on('before-input-event',(e,k)=>{if(k.type==='keyDown'&&(k.key==='F11'||k.key==='Enter'&&k.alt)){win.setFullScreen(!win.isFullScreen());e.preventDefault()}
+  if(k.type==='keyDown'&&k.key==='F5'&&!k.isAutoRepeat&&playing){e.preventDefault();if(best().version>playing)play();else watch()}});
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
  win.webContents.on('will-navigate',e=>e.preventDefault());
  await win.loadFile(path.join(__dirname,'loading.html'));
  const say=t=>win.isDestroyed()||win.webContents.executeJavaScript(`document.getElementById('t').textContent=${JSON.stringify(t)}`).catch(()=>{});
  try{await update(best(),say)}catch(e){console.log('no update:',e.message)}
  if(!win.isDestroyed())await play();
+ timer=setTimeout(watch,60000);
 }
 if(!app.requestSingleInstanceLock())app.quit();
 else{

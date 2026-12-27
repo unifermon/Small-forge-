@@ -3,7 +3,7 @@
 A cozy fantasy blacksmith game.
 
 - `web/index.html` is the game.
-- `game/` holds the newest release. The PC app checks `game/version.json` each time it starts and downloads the game if it is newer.
+- `game/` holds the newest release. The PC app checks `game/version.json` when it starts and every minute while it is open, and downloads the game if it is newer.
 - `app/` is the Windows app around the game.
 
 **Release a new version:** change `web/index.html`, run `node tools/release.mjs`, commit and push to `main`.
